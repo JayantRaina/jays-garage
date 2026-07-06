@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+    <title>{% block title %}Jay's Garage{% endblock %}</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body>
+    <div class="app-shell">
+        <aside class="sidebar">
+            <div class="brand">
+                <span class="brand-text">JAY'S GARAGE</span>
+            </div>
+            <nav class="nav-links">
+                <a href="{{ url_for('dashboard') }}" class="{{ 'active' if request.endpoint == 'dashboard' }}">Dashboard</a>
+                <a href="{{ url_for('collection') }}" class="{{ 'active' if request.endpoint == 'collection' }}">Collection</a>
+                <a href="{{ url_for('wishlist') }}" class="{{ 'active' if request.endpoint == 'wishlist' }}">Wishlist</a>
+                <a href="{{ url_for('preorders') }}" class="{{ 'active' if request.endpoint == 'preorders' }}">Preorders</a>
+            </nav>
+            <a href="{{ url_for('add_item') }}" class="add-btn">+ Add Item</a>
+        </aside>
+
+        <main class="main-content">
+            {% block content %}{% endblock %}
+        </main>
+    </div>
+
+    <script src="{{ url_for('static', filename='js/main.js') }}"></script>
+    {% block scripts %}{% endblock %}
+</body>
+</html>

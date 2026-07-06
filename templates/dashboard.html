@@ -1,0 +1,140 @@
+{% extends "base.html" %}
+{% block title %}Dashboard — Jay's Garage{% endblock %}
+{% block content %}
+<div class="page-header">
+    <div>
+        <h1>Dashboard</h1>
+        <p>Overview of your entire diecast portfolio</p>
+    </div>
+</div>
+
+<div class="stats-grid">
+    <div class="stat-card">
+        <div class="stat-label">Total Items</div>
+        <div class="stat-value">{{ stats.count }}</div>
+    </div>
+    <div class="stat-card">
+        <div class="stat-label">Total Invested</div>
+        <div class="stat-value">₹{{ "%.2f"|format(stats.total_purchase) }}</div>
+    </div>
+    <div class="stat-card">
+        <div class="stat-label">Market Value</div>
+        <div class="stat-value">₹{{ "%.2f"|format(stats.total_market) }}</div>
+    </div>
+    <div class="stat-card">
+        <div class="stat-label">Unrealized P/L</div>
+        <div class="stat-value {{ 'positive' if stats.profit_loss >= 0 else 'negative' }}">
+            {{ '+' if stats.profit_loss >= 0 else '' }}₹{{ "%.2f"|format(stats.profit_loss) }}
+        </div>
+    </div>
+</div>
+
+{% if realized_pl != 0 %}
+<div class="stats-grid" style="grid-template-columns: 1fr;">
+    <div class="stat-card">
+        <div class="stat-label">Realized P/L (from sold items)</div>
+        <div class="stat-value {{ 'positive' if realized_pl >= 0 else 'negative' }}">
+            {{ '+' if realized_pl >= 0 else '' }}₹{{ "%.2f"|format(realized_pl) }}
+        </div>
+    </div>
+</div>
+{% endif %}
+
+{% if chart_labels %}
+<div class="chart-card">
+    <h2 style="margin-bottom: 16px; font-size: 18px;">Purchase vs Market Value</h2>
+    <canvas id="portfolioChart" height="90"></canvas>
+</div>
+{% endif %}
+
+{% if month_labels %}
+<div class="chart-card">
+    <h2 style="margin-bottom: 16px; font-size: 18px;">Monthly Expense vs Realized Profit</h2>
+    <canvas id="monthlyChart" height="90"></canvas>
+</div>
+{% endif %}
+
+<h2 style="margin-bottom: 16px; font-size: 18px;">Recently Added</h2>
+
+{% if recent %}
+<div class="items-grid">
+    {% for item in recent %}
+    <div class="item-card">
+        <div class="item-image">
+            {% if item.image_path %}
+                <img src="{{ url_for('static', filename=item.image_path) }}" alt="{{ item.name }}">
+            {% else %}
+                <span class="placeholder">NO IMAGE</span>
+            {% endif %}
+        </div>
+        <div class="item-info">
+            <div class="item-name">{{ item.name }}</div>
+            <div class="item-brand">{{ item.brand or "—" }} {% if item.scale %}· {{ item.scale }}{% endif %}</div>
+            <div class="price-row">
+                <span class="price-label">Bought ₹{{ "%.2f"|format(item.purchase_price) }}</span>
+                {% set diff = item.market_price - item.purchase_price %}
+                <span class="price-diff {{ 'positive' if diff >= 0 else 'negative' }}">
+                    {{ '+' if diff >= 0 else '' }}₹{{ "%.2f"|format(diff) }}
+                </span>
+            </div>
+        </div>
+    </div>
+    {% endfor %}
+</div>
+{% else %}
+<div class="empty-state">
+    <p>No diecasts added yet. Click "+ Add Item" to start your collection.</p>
+</div>
+{% endif %}
+{% endblock %}
+
+{% block scripts %}
+{% if chart_labels %}
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<script>
+const ctx = document.getElementById('portfolioChart');
+new Chart(ctx, {
+    type: 'bar',
+    data: {
+        labels: {{ chart_labels|tojson }},
+        datasets: [
+            { label: 'Purchase Price', data: {{ chart_purchase|tojson }}, backgroundColor: '#8b8d9d', borderRadius: 6 },
+            { label: 'Market Price', data: {{ chart_market|tojson }}, backgroundColor: '#7c5cff', borderRadius: 6 }
+        ]
+    },
+    options: {
+        responsive: true,
+        plugins: { legend: { labels: { color: '#f2f3f7', font: { family: 'Helvetica Neue', weight: '700' } } } },
+        scales: {
+            x: { ticks: { color: '#8b8d9d' }, grid: { color: '#262838' } },
+            y: { ticks: { color: '#8b8d9d' }, grid: { color: '#262838' } }
+        }
+    }
+});
+</script>
+{% endif %}
+
+{% if month_labels %}
+<script>
+const ctx2 = document.getElementById('monthlyChart');
+new Chart(ctx2, {
+    type: 'line',
+    data: {
+        labels: {{ month_labels|tojson }},
+        datasets: [
+            { label: 'Expense', data: {{ month_expense_data|tojson }}, borderColor: '#f87171', backgroundColor: '#f8717133', tension: 0.3, fill: true },
+            { label: 'Realized Profit', data: {{ month_profit_data|tojson }}, borderColor: '#34d399', backgroundColor: '#34d39933', tension: 0.3, fill: true }
+        ]
+    },
+    options: {
+        responsive: true,
+        plugins: { legend: { labels: { color: '#f2f3f7', font: { family: 'Helvetica Neue', weight: '700' } } } },
+        scales: {
+            x: { ticks: { color: '#8b8d9d' }, grid: { color: '#262838' } },
+            y: { ticks: { color: '#8b8d9d' }, grid: { color: '#262838' } }
+        }
+    }
+});
+</script>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,111 @@
+{% extends "base.html" %}
+{% block title %}Collection — Jay's Garage{% endblock %}
+{% block content %}
+<div class="page-header">
+    <div>
+        <h1>My Collection</h1>
+        <p>{{ stats.count }} diecasts owned · ₹{{ "%.2f"|format(stats.total_market) }} current value</p>
+    </div>
+</div>
+
+<div class="filter-bar">
+    <form method="GET" class="filter-form">
+        <select name="brand" onchange="this.form.submit()">
+            <option value="">All Brands</option>
+            {% for b in brands_in_use %}
+            <option value="{{ b }}" {{ 'selected' if current_brand == b }}>{{ b }}</option>
+            {% endfor %}
+        </select>
+
+        <select name="sort" onchange="this.form.submit()">
+            <option value="newest" {{ 'selected' if current_sort == 'newest' }}>Newest First</option>
+            <option value="expensive" {{ 'selected' if current_sort == 'expensive' }}>Most Expensive</option>
+            <option value="cheapest" {{ 'selected' if current_sort == 'cheapest' }}>Cheapest</option>
+            <option value="profit" {{ 'selected' if current_sort == 'profit' }}>Most Profit</option>
+            <option value="loss" {{ 'selected' if current_sort == 'loss' }}>Biggest Loss</option>
+        </select>
+    </form>
+</div>
+
+{% if items %}
+<div class="items-grid">
+    {% for item in items %}
+    <div class="item-card">
+        <div class="item-image">
+            {% if item.image_path %}
+                <img src="{{ url_for('static', filename=item.image_path) }}" alt="{{ item.name }}">
+            {% else %}
+                <span class="placeholder">NO IMAGE</span>
+            {% endif %}
+        </div>
+        <div class="item-info">
+            <div class="item-name">{{ item.name }}</div>
+            <div class="item-brand">{{ item.brand or "—" }} {% if item.scale %}· {{ item.scale }}{% endif %} · {{ item.condition|capitalize }}</div>
+            <div class="price-row">
+                <span class="price-label">Bought ₹{{ "%.2f"|format(item.purchase_price) }}</span>
+                <span class="price-label">Market ₹{{ "%.2f"|format(item.market_price) }}</span>
+            </div>
+            {% set diff = item.market_price - item.purchase_price %}
+            <div class="price-row" style="border-top:none; padding-top:6px;">
+                <span class="price-label">P/L</span>
+                <span class="price-diff {{ 'positive' if diff >= 0 else 'negative' }}">
+                    {{ '+' if diff >= 0 else '' }}₹{{ "%.2f"|format(diff) }}
+                </span>
+            </div>
+
+            <div class="action-row">
+                <a href="{{ url_for('edit_item', item_id=item.id) }}" class="edit-btn">Edit</a>
+                <form action="{{ url_for('delete_item', item_id=item.id) }}" method="POST" onsubmit="return confirm('Remove this item?');">
+                    <button type="submit" class="delete-btn" style="margin-top:0;">Remove</button>
+                </form>
+            </div>
+            <form action="{{ url_for('mark_sold', item_id=item.id) }}" method="POST" style="margin-top:8px;" onsubmit="return confirm('Mark as sold at market price ₹{{ item.market_price }}?');">
+                <input type="hidden" name="sold_price" value="{{ item.market_price }}">
+                <button type="submit" class="sold-btn">Mark as Sold</button>
+            </form>
+        </div>
+    </div>
+    {% endfor %}
+</div>
+{% else %}
+<div class="empty-state">
+    <p>Your collection is empty (or no items match this filter).</p>
+</div>
+{% endif %}
+
+{% if sold_items %}
+<h2 style="margin: 40px 0 16px; font-size: 18px;">Sold Archive</h2>
+<div class="items-grid">
+    {% for item in sold_items %}
+    <div class="item-card sold">
+        <div class="item-image">
+            {% if item.image_path %}
+                <img src="{{ url_for('static', filename=item.image_path) }}" alt="{{ item.name }}">
+            {% else %}
+                <span class="placeholder">NO IMAGE</span>
+            {% endif %}
+        </div>
+        <div class="item-info">
+            <span class="sold-badge">SOLD</span>
+            <div class="item-name">{{ item.name }}</div>
+            <div class="item-brand">{{ item.brand or "—" }} · sold {{ item.sold_date }}</div>
+            <div class="price-row">
+                <span class="price-label">Bought ₹{{ "%.2f"|format(item.purchase_price) }}</span>
+                <span class="price-label">Sold ₹{{ "%.2f"|format(item.sold_price or 0) }}</span>
+            </div>
+            {% set realized = (item.sold_price or 0) - item.purchase_price %}
+            <div class="price-row" style="border-top:none; padding-top:6px;">
+                <span class="price-label">Realized P/L</span>
+                <span class="price-diff {{ 'positive' if realized >= 0 else 'negative' }}">
+                    {{ '+' if realized >= 0 else '' }}₹{{ "%.2f"|format(realized) }}
+                </span>
+            </div>
+            <form action="{{ url_for('unsell_item', item_id=item.id) }}" method="POST" style="margin-top:8px;">
+                <button type="submit" class="edit-btn" style="border:1px solid var(--border); color: var(--text-secondary); background:none;">Undo Sale</button>
+            </form>
+        </div>
+    </div>
+    {% endfor %}
+</div>
+{% endif %}
+{% endblock %}
